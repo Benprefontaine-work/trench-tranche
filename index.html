@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trench Tranche — EOD Report</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e0e;
+    --surface: #161616;
+    --surface2: #1e1e1e;
+    --border: #2a2a2a;
+    --green: #4ade80;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --muted: #555;
+    --text: #e0e0e0;
+    --text-dim: #888;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', sans-serif; min-height: 100vh; }
+  .app { max-width: 800px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  .header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 36px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+  .header-left h1 { font-family: 'Bebas Neue', sans-serif; font-size: 52px; letter-spacing: 2px; line-height: 1; color: #fff; }
+  .header-left h1 span { color: var(--green); }
+  .header-left p { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-dim); margin-top: 6px; letter-spacing: 1px; text-transform: uppercase; }
+  .date-badge { font-family: 'IBM Plex Mono', monospace; font-size: 12px; background: var(--surface2); border: 1px solid var(--border); padding: 6px 14px; border-radius: 4px; color: var(--text-dim); }
+
+  .step-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); margin-bottom: 12px; }
+  .step-label span { color: var(--green); margin-right: 8px; }
+  .section { margin-bottom: 32px; }
+
+  .pull-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .pull-bar input { flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--text); font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 10px 14px; border-radius: 4px; outline: none; transition: border-color 0.2s; }
+  .pull-bar input:focus { border-color: var(--green); }
+  .pull-bar input::placeholder { color: var(--muted); }
+
+  .btn { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; border: none; border-radius: 4px; cursor: pointer; padding: 10px 18px; transition: all 0.15s; white-space: nowrap; }
+  .btn-primary { background: var(--green); color: #0e0e0e; }
+  .btn-primary:hover { background: #86efac; }
+  .btn-primary:disabled { background: var(--muted); cursor: not-allowed; }
+  .btn-ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--text-dim); color: var(--text); }
+  .btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .task-table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .task-table thead tr { background: var(--surface2); border-bottom: 1px solid var(--border); }
+  .task-table th { font-family: 'IBM Plex Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); padding: 10px 14px; text-align: left; font-weight: 500; }
+  .task-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 13px; }
+  .task-table tr:last-child td { border-bottom: none; }
+  .task-table tr:hover td { background: #1a1a1a; }
+  .task-name { font-weight: 500; color: var(--text); }
+
+  textarea.notes-edit { background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-family: 'IBM Plex Sans', sans-serif; font-size: 12px; padding: 6px 8px; border-radius: 3px; width: 100%; resize: vertical; min-height: 40px; outline: none; line-height: 1.4; }
+  textarea.notes-edit:focus { border-color: var(--green); }
+
+  select.priority-select { background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 4px 8px; border-radius: 3px; cursor: pointer; outline: none; }
+
+  .btn-del { background: transparent; color: var(--red); border: 1px solid #3a1a1a; padding: 5px 9px; font-size: 11px; font-family: 'IBM Plex Mono', monospace; border-radius: 3px; cursor: pointer; transition: background 0.15s; }
+  .btn-del:hover { background: #3a1a1a; }
+
+  .add-row { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
+  .add-row input { background: var(--surface); border: 1px solid var(--border); color: var(--text); font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; padding: 9px 12px; border-radius: 4px; outline: none; }
+  .add-row input:focus { border-color: var(--green); }
+  .add-row .task-input { flex: 2; }
+  .add-row .notes-input { flex: 3; }
+  .add-row select { background: var(--surface); border: 1px solid var(--border); color: var(--text); font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 9px 10px; border-radius: 4px; outline: none; cursor: pointer; }
+
+  .context-box { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+  .context-box textarea { width: 100%; background: transparent; border: none; color: var(--text); font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; resize: none; outline: none; line-height: 1.6; min-height: 64px; }
+  .context-box textarea::placeholder { color: var(--muted); }
+
+  .generate-row { display: flex; gap: 10px; justify-content: flex-end; }
+
+  .output-box { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .output-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--surface2); }
+  .output-header span { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+  .output-content { padding: 20px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; line-height: 1.7; white-space: pre-wrap; color: var(--text); min-height: 100px; }
+  .output-content.loading { color: var(--muted); font-style: italic; }
+
+  .notion-row { display: flex; gap: 10px; margin-top: 12px; align-items: center; justify-content: space-between; min-height: 32px; }
+  .status-text { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-dim); }
+
+  hr.divider { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+  .empty-state { text-align: center; padding: 28px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+
+  .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--green); border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 5px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="header-left">
+      <h1>TRENCH <span>TRANCHE</span></h1>
+      <p>EOD Report Generator &mdash; Ben &rarr; Spencer</p>
+    </div>
+    <div class="date-badge" id="dateBadge"></div>
+  </div>
+
+  <!-- 01 PULL -->
+  <div class="section">
+    <div class="step-label"><span>01</span> Pull today's entries from Notion</div>
+    <div class="pull-bar">
+      <input type="password" id="notionKey" placeholder="Notion API key" />
+      <button class="btn btn-primary" onclick="pullFromNotion()" id="pullBtn">Pull Today</button>
+    </div>
+    <div id="pullStatus" style="font-family:'IBM Plex Mono',monospace;font-size:11px;min-height:16px;"></div>
+  </div>
+
+  <!-- 02 EDIT -->
+  <div class="section">
+    <div class="step-label"><span>02</span> Review + edit entries</div>
+    <table class="task-table">
+      <thead>
+        <tr>
+          <th style="width:35%">Task</th>
+          <th>Notes</th>
+          <th style="width:140px">Priority</th>
+          <th style="width:32px"></th>
+        </tr>
+      </thead>
+      <tbody id="taskBody">
+        <tr><td colspan="4"><div class="empty-state">Pull from Notion or add tasks manually below</div></td></tr>
+      </tbody>
+    </table>
+    <div class="add-row">
+      <input type="text" class="task-input" id="newTask" placeholder="+ add task" />
+      <input type="text" class="notes-input" id="newNotes" placeholder="notes (optional)" />
+      <select id="newPriority">
+        <option value="green">🟢 Green</option>
+        <option value="yellow">🟡 Yellow</option>
+        <option value="red">🔴 Red</option>
+      </select>
+      <button class="btn btn-ghost" onclick="addTask()">Add</button>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- 03 CONTEXT -->
+  <div class="section">
+    <div class="step-label"><span>03</span> Extra context (optional)</div>
+    <div class="context-box">
+      <textarea id="contextNote" placeholder="blockers, wins, anything coming up Spencer should know about..."></textarea>
+    </div>
+  </div>
+
+  <!-- 04 GENERATE -->
+  <div class="section">
+    <div class="generate-row">
+      <button class="btn btn-ghost" onclick="clearOutput()">Clear</button>
+      <button class="btn btn-primary" onclick="generateMessage()" id="genBtn">Generate Trench Tranche</button>
+    </div>
+  </div>
+
+  <!-- 05 OUTPUT -->
+  <div class="section" id="outputSection" style="display:none;">
+    <div class="step-label"><span>04</span> Your Discord message</div>
+    <div class="output-box">
+      <div class="output-header">
+        <span id="outputLabel">Ready to copy</span>
+        <button class="btn btn-ghost" style="padding:5px 12px;font-size:10px;" onclick="copyMessage()" id="copyBtn">Copy</button>
+      </div>
+      <div class="output-content" id="outputContent"></div>
+    </div>
+    <div class="notion-row">
+      <span class="status-text" id="notionSaveStatus"></span>
+      <button class="btn btn-ghost" onclick="saveToNotion()" id="saveNotionBtn" style="display:none;">Save Summary to Notion</button>
+    </div>
+  </div>
+
+</div>
+<script>
+let tasks = [];
+let generatedMessage = '';
+const DB_ID = 'fb48ef5eb0d0437e8c85ddf95dd0367a';
+const PARENT_PAGE = '357ce10b-1f8b-818c-b621-cb2fa68e9dcc';
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('dateBadge').textContent = new Date().toLocaleDateString('en-US', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+  });
+  document.getElementById('newTask').addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+});
+
+function priorityFromNotion(val) {
+  if (!val) return 'green';
+  const v = val.toLowerCase();
+  if (v.includes('red')) return 'red';
+  if (v.includes('yellow')) return 'yellow';
+  return 'green';
+}
+
+async function pullFromNotion() {
+  const key = document.getElementById('notionKey').value.trim();
+  if (!key) { setStatus('pullStatus', '⚠ enter your Notion API key first', 'var(--yellow)'); return; }
+  const btn = document.getElementById('pullBtn');
+  btn.disabled = true; btn.textContent = 'Pulling...';
+  setStatus('pullStatus', '<span class="spinner"></span> querying Notion...', 'var(--text-dim)');
+  try {
+    const res = await fetch(`https://api.notion.com/v1/databases/${DB_ID}/query`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${key}`, 'Notion-Version': '2022-06-28', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        filter: {
+          property: 'Created time',
+          timestamp: 'created_time',
+          created_time: { equals: new Date().toISOString().split('T')[0] }
+        }
+      })
+    });
+    if (!res.ok) { const e = await res.json(); throw new Error(e.message || 'Notion error'); }
+    const data = await res.json();
+    tasks = data.results.map(page => ({
+      id: page.id,
+      task: page.properties.Task?.title?.[0]?.plain_text || '(untitled)',
+      notes: page.properties.Notes?.rich_text?.[0]?.plain_text || '',
+      priority: priorityFromNotion(page.properties.Priority?.select?.name),
+      status: page.properties.Status?.select?.name || ''
+    }));
+    setStatus('pullStatus',
+      tasks.length === 0 ? 'No entries for today — add below' : `✓ pulled ${tasks.length} entr${tasks.length === 1 ? 'y' : 'ies'}`,
+      tasks.length === 0 ? 'var(--yellow)' : 'var(--green)'
+    );
+    renderTable();
+  } catch (e) {
+    setStatus('pullStatus', `✗ ${e.message}`, 'var(--red)');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Pull Today';
+  }
+}
+
+function renderTable() {
+  const tbody = document.getElementById('taskBody');
+  if (!tasks.length) {
+    tbody.innerHTML = `<tr><td colspan="4"><div class="empty-state">No entries yet — add below</div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = tasks.map((t, i) => `
+    <tr>
+      <td class="task-name">${escHtml(t.task)}${t.status ? `<br><span style="font-size:11px;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;">${escHtml(t.status)}</span>` : ''}</td>
+      <td><textarea class="notes-edit" onchange="tasks[${i}].notes=this.value">${escHtml(t.notes)}</textarea></td>
+      <td>
+        <select class="priority-select" onchange="tasks[${i}].priority=this.value">
+          <option value="green" ${t.priority==='green'?'selected':''}>🟢 Green</option>
+          <option value="yellow" ${t.priority==='yellow'?'selected':''}>🟡 Yellow</option>
+          <option value="red" ${t.priority==='red'?'selected':''}>🔴 Red</option>
+        </select>
+      </td>
+      <td><button class="btn-del" onclick="removeTask(${i})">✕</button></td>
+    </tr>`).join('');
+}
+
+function addTask() {
+  const task = document.getElementById('newTask').value.trim();
+  if (!task) return;
+  tasks.push({ task, notes: document.getElementById('newNotes').value.trim(), priority: document.getElementById('newPriority').value, status: '' });
+  document.getElementById('newTask').value = '';
+  document.getElementById('newNotes').value = '';
+  renderTable();
+}
+
+function removeTask(i) { tasks.splice(i, 1); renderTable(); }
+
+async function generateMessage() {
+  if (!tasks.length) { alert('Add at least one task first.'); return; }
+  const btn = document.getElementById('genBtn');
+  btn.disabled = true; btn.textContent = 'Generating...';
+  document.getElementById('outputSection').style.display = 'block';
+  const out = document.getElementById('outputContent');
+  out.classList.add('loading'); out.textContent = 'drafting your trench tranche...';
+  document.getElementById('outputLabel').textContent = 'Generating...';
+
+  const red = tasks.filter(t => t.priority === 'red');
+  const yellow = tasks.filter(t => t.priority === 'yellow');
+  const green = tasks.filter(t => t.priority === 'green');
+  const ctx = document.getElementById('contextNote').value.trim();
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+
+  const prompt = `You are Ben, Personal Chief of Staff and EA for Spencer Pawliw, a 27-year-old entrepreneur in Arizona.
+
+Write an EOD Discord message from Ben to Spencer — the daily "Trench Tranche."
+
+Spencer's communication style: casual, direct, uses "man" / "brother" / "lol" naturally. NO em dashes ever. Lowercase-leaning. Punchy. Values people who handle things without needing to be asked.
+
+Today: ${today}
+
+TASKS:
+${red.length ? `\n🔴 NEEDS YOUR ATTENTION:\n${red.map(t=>`- ${t.task}${t.notes?': '+t.notes:''}`).join('\n')}` : ''}
+${yellow.length ? `\n🟡 FYI:\n${yellow.map(t=>`- ${t.task}${t.notes?': '+t.notes:''}`).join('\n')}` : ''}
+${green.length ? `\n🟢 HANDLED:\n${green.map(t=>`- ${t.task}${t.notes?': '+t.notes:''}`).join('\n')}` : ''}
+${ctx ? `\nEXTRA CONTEXT: ${ctx}` : ''}
+
+FORMAT:
+- Open casual, like a text. No cheesy openers.
+- Use 🔴🟡🟢 emoji headers to organize (only include the groups that have tasks)
+- Green items: brief, no detail needed
+- Red items: clear next step or "need X from you"
+- Under 200 words total
+- No em dashes. Ever.
+- Ready to paste directly into Discord`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, messages: [{ role: 'user', content: prompt }] })
+    });
+    const data = await res.json();
+    generatedMessage = data.content?.[0]?.text || 'Error generating.';
+    out.classList.remove('loading');
+    out.textContent = generatedMessage;
+    document.getElementById('outputLabel').textContent = 'Ready to copy';
+    if (document.getElementById('notionKey').value.trim()) {
+      document.getElementById('saveNotionBtn').style.display = 'inline-block';
+    }
+  } catch (e) {
+    out.textContent = 'Error: ' + e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Generate Trench Tranche';
+  }
+}
+
+function copyMessage() {
+  if (!generatedMessage) return;
+  navigator.clipboard.writeText(generatedMessage).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = 'Copied ✓';
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+  });
+}
+
+async function saveToNotion() {
+  const key = document.getElementById('notionKey').value.trim();
+  if (!key || !generatedMessage) return;
+  const btn = document.getElementById('saveNotionBtn');
+  btn.disabled = true; btn.textContent = 'Saving...';
+  setStatus('notionSaveStatus', '<span class="spinner"></span> saving...', 'var(--text-dim)');
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const taskLines = [
+    ...tasks.filter(t=>t.priority==='red').map(t=>`🔴 ${t.task}${t.notes?' — '+t.notes:''}`),
+    ...tasks.filter(t=>t.priority==='yellow').map(t=>`🟡 ${t.task}${t.notes?' — '+t.notes:''}`),
+    ...tasks.filter(t=>t.priority==='green').map(t=>`🟢 ${t.task}${t.notes?' — '+t.notes:''}`),
+  ].join('\n');
+  try {
+    const res = await fetch('https://api.notion.com/v1/pages', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${key}`, 'Notion-Version': '2022-06-28', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        parent: { page_id: PARENT_PAGE },
+        icon: { emoji: '🪖' },
+        properties: { title: { title: [{ text: { content: `Trench Tranche — ${today}` } }] } },
+        children: [
+          { object: 'block', type: 'callout', callout: { icon: { emoji: '📨' }, rich_text: [{ text: { content: 'Discord Message' } }], color: 'gray_background' } },
+          { object: 'block', type: 'code', code: { rich_text: [{ text: { content: generatedMessage } }], language: 'plain text' } },
+          { object: 'block', type: 'divider', divider: {} },
+          { object: 'block', type: 'heading_3', heading_3: { rich_text: [{ text: { content: 'Full Task Breakdown' } }] } },
+          { object: 'block', type: 'paragraph', paragraph: { rich_text: [{ text: { content: taskLines } }] } }
+        ]
+      })
+    });
+    if (!res.ok) { const e = await res.json(); throw new Error(e.message); }
+    setStatus('notionSaveStatus', `✓ saved — ${today}`, 'var(--green)');
+  } catch (e) {
+    setStatus('notionSaveStatus', `✗ ${e.message}`, 'var(--red)');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save Summary to Notion';
+  }
+}
+
+function clearOutput() {
+  generatedMessage = '';
+  document.getElementById('outputSection').style.display = 'none';
+  document.getElementById('saveNotionBtn').style.display = 'none';
+  setStatus('notionSaveStatus', '', '');
+}
+
+function setStatus(id, html, color) {
+  const el = document.getElementById(id);
+  el.innerHTML = html; el.style.color = color;
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
